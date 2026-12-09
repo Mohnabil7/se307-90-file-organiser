@@ -15,7 +15,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from organiser import history, mover, report, rules, scanner  # noqa: E402
+from organiser import history, mover, report, rules, scanner, search  # noqa: E402
+from tools.make_demo_folder import make_demo_folder, write_docx, write_pptx, write_xlsx  # noqa: E402
 
 LOOKUP = rules.build_lookup(rules.normalise_rules(rules.DEFAULT_RULES))
 
@@ -179,6 +180,77 @@ class TestReport(TempFolderTest):
     def test_count_by_status(self):
         results = [{"status": "moved"}, {"status": "moved"}, {"status": "error"}]
         self.assertEqual(report.count_by_status(results), {"moved": 2, "error": 1})
+
+
+class TestSearch(TempFolderTest):
+    def names(self, results):
+        return [r["path"].name for r in results]
+
+    def test_match_in_file_name_is_case_insensitive(self):
+        self.make("Python_Notes.jpg", "other.jpg")
+        results, _ = search.search_folder(self.folder, "python")
+        self.assertEqual(self.names(results), ["Python_Notes.jpg"])
+        self.assertTrue(results[0]["name_match"])
+
+    def test_match_inside_text_file_gives_line_number(self):
+        (self.folder / "notes.txt").write_text("first line\nI like Python a lot\n", encoding="utf-8")
+        results, _ = search.search_folder(self.folder, "PYTHON")
+        self.assertEqual(results[0]["hits"][0][0], "line 2")
+        self.assertIn("Python", results[0]["hits"][0][1])
+
+    def test_match_inside_word_excel_powerpoint(self):
+        write_docx(self.folder / "a.docx", ["Hello", "Big house from above"])
+        write_xlsx(self.folder / "b.xlsx", [["Item", "Cost"], ["Big house", "100"]])
+        write_pptx(self.folder / "c.pptx", ["Intro", "The big house project"])
+        results, skipped = search.search_folder(self.folder, "big house")
+        self.assertEqual(self.names(results), ["a.docx", "b.xlsx", "c.pptx"])
+        places = [r["hits"][0][0] for r in results]
+        self.assertEqual(places, ["paragraph 2", "sheet 1", "slide 2"])
+        self.assertEqual(skipped, 0)
+
+    def test_file_without_extension_is_searched_as_text(self):
+        (self.folder / "README").write_text("Notes about the big house", encoding="utf-8")
+        results, _ = search.search_folder(self.folder, "house")
+        self.assertEqual(self.names(results), ["README"])
+
+    def test_arabic_text_is_found(self):
+        (self.folder / "ar.txt").write_text("هذا بيت كبير", encoding="utf-8")
+        results, _ = search.search_folder(self.folder, "بيت كبير")
+        self.assertEqual(self.names(results), ["ar.txt"])
+
+    def test_searches_sub_folders_but_not_hidden_files(self):
+        (self.folder / "Documents").mkdir()
+        (self.folder / "Documents" / "deep.txt").write_text("python", encoding="utf-8")
+        (self.folder / ".secret.txt").write_text("python", encoding="utf-8")
+        results, _ = search.search_folder(self.folder, "python")
+        self.assertEqual(self.names(results), ["deep.txt"])
+
+    def test_damaged_office_file_is_reported_not_crashing(self):
+        (self.folder / "broken.docx").write_text("not a zip file", encoding="utf-8")
+        (self.folder / "good.txt").write_text("python", encoding="utf-8")
+        results, skipped = search.search_folder(self.folder, "python")
+        self.assertEqual(self.names(results), ["good.txt"])
+        self.assertEqual(skipped, 1)
+
+    def test_no_match_and_empty_query(self):
+        self.make("a.txt")
+        self.assertEqual(search.search_folder(self.folder, "zzz")[0], [])
+        with self.assertRaises(ValueError):
+            search.search_folder(self.folder, "   ")
+
+    def test_snippet_is_short_and_marked(self):
+        text = "x" * 100 + "python" + "y" * 100
+        snippet = search.make_snippet(text, 100, 6)
+        self.assertTrue(snippet.startswith("...") and snippet.endswith("..."))
+        self.assertIn("python", snippet)
+
+    def test_demo_folder_is_searchable(self):
+        make_demo_folder(self.folder)
+        results, skipped = search.search_folder(self.folder, "python")
+        found = self.names(results)
+        for name in ["budget.xlsx", "cv_draft.docx", "slides_week7.pptx", "todo.txt", "script.py"]:
+            self.assertIn(name, found)
+        self.assertEqual(skipped, 0)
 
 
 if __name__ == "__main__":
