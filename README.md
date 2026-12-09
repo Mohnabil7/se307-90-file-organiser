@@ -101,4 +101,7 @@ Individual project: all parts were designed, written and tested by Mohamed Nabil
 ## External code, libraries and AI tools
 
 - Libraries: only the Python standard library (`pathlib`, `shutil`, `json`, `csv`, `datetime`, `unittest`, `tempfile`).
-- AI tools: `TODO: describe honestly which AI tools you used and for what (e.g. help with structure, code, explanations, testing).`
+- AI tools: I used **Claude (Anthropic)** as an assistant during the project. It helped me plan the
+  module structure, write and debug the code and the unit tests, and prepare the first drafts of this
+  README and the final report. I reviewed, ran and tested everything myself. Commits made with its
+  help carry a `Co-Authored-By: Claude` line.
