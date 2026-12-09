@@ -26,15 +26,42 @@ Folder: {folder}
 ===================================="""
 
 
+DEMO_FOLDER = PROJECT_DIR / "demo_folder"
+
+
+def find_folder(text):
+    """Turn what the user typed into an existing folder, or None.
+
+    Relative names are tried from the current folder first, then from the
+    project folder, so typing just 'demo_folder' works from IDLE too.
+    """
+    path = Path(text).expanduser()
+    for candidate in (path, PROJECT_DIR / path):
+        if candidate.is_dir():
+            return candidate.resolve()
+    return None
+
+
 def ask_folder():
-    """Ask the user for a folder until a valid one is given (empty = cancel)."""
+    """Ask the user for a folder until a valid one is given.
+
+    Pressing Enter alone chooses the demo folder (if it exists); 'q' cancels.
+    """
     while True:
-        text = input("Folder path (empty to cancel): ").strip().strip('"')
-        if not text:
+        if DEMO_FOLDER.is_dir():
+            prompt = "Folder path (press Enter for demo_folder, q to cancel): "
+        else:
+            prompt = "Folder path (q to cancel): "
+        text = input(prompt).strip().strip('"')
+        if text.lower() == "q":
             return None
-        folder = Path(text).expanduser()
-        if folder.is_dir():
-            return folder.resolve()
+        if not text and DEMO_FOLDER.is_dir():
+            folder = DEMO_FOLDER.resolve()
+        else:
+            folder = find_folder(text) if text else None
+        if folder is not None:
+            print(f"Selected folder: {folder}")
+            return folder
         print("That folder does not exist. Please try again.")
 
 
@@ -145,8 +172,10 @@ def main():
             print("Invalid option, please enter a number from the menu.")
             continue
         if folder is None:
-            print("Please choose a folder first (option 1).")
-            continue
+            print("First, choose the folder to work on.")
+            folder = ask_folder()
+            if folder is None:
+                continue
 
         if choice == "2":
             show_summary(folder, lookup)
