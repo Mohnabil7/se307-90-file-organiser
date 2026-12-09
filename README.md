@@ -16,6 +16,8 @@ It reads every file in the chosen folder and moves it into a sub-folder, either 
 Before anything is moved, the user sees a **preview** and must confirm. Every run is saved to a
 history file, so the **last run can be undone**, and a **CSV report** of every move is written.
 The categories are stored in an editable JSON file (`config/rules.json`).
+It can also **search** a folder (and its sub-folders) for a word: in file names and inside
+text, Word, Excel and PowerPoint files.
 
 Main features:
 - Summary of a folder: number of files and total size per category
@@ -25,10 +27,14 @@ Main features:
 - Undo the last run (files go back, empty folders are removed)
 - CSV report for every run in `reports/`
 - Errors on one file (missing, no permission) are reported and do not stop the others
+- Search by name and content: finds a word in file names and inside `.txt`, `.py`, `.csv`, `.md`,
+  `.docx`, `.xlsx` and `.pptx` files (and `.pdf` if the optional `pypdf` package is installed),
+  showing where it was found (line, paragraph, sheet or slide). Images are matched by name only.
 
 ## How to install and run
 
-Requirements: **Python 3.10 or newer**. Only the standard library is used, so there is nothing to install with pip.
+Requirements: **Python 3.10 or newer**. Only the standard library is needed. Optionally,
+`pip install -r requirements.txt` installs `pypdf` so the search can also look inside PDF files.
 
 ```bash
 # 1. Get the code
@@ -43,8 +49,9 @@ source .venv/bin/activate       # macOS / Linux
 # 3. Create a folder with made-up test files (safe to experiment with)
 python tools/make_demo_folder.py demo_folder
 
-# 4. Start the program and choose option 1 -> enter: demo_folder
+# 4. Start the program, choose an option and press Enter to use demo_folder
 python main.py
+#    (or open main.py in IDLE and press F5)
 
 # 5. Run the automatic tests
 python -m unittest discover -s tests -v
@@ -62,7 +69,20 @@ Folder: C:\...\demo_folder
 5. Organise by date (year/month)
 6. Undo last organise
 7. Show category rules
+8. Search files (by name and content)
 0. Exit
+====================================
+Choose an option: 8
+Search for (word or phrase): python
+
+7 file(s) match "python":
+  budget.xlsx
+      sheet 1: Item | Cost | Rent | 5000 | Python course | 300 | Internet | 250
+  cv_draft.docx
+      paragraph 2: Skills: Python, Excel, teamwork
+  slides_week7.pptx
+      slide 2: Reading CSV files in Python
+  ...
 ```
 
 To change the categories, edit `config/rules.json`, e.g. add `"Books": [".epub", ".mobi"]`.
@@ -83,8 +103,10 @@ organiser/
     mover.py               plan the moves (by type / by date) and execute them
     history.py             save each run to a JSON history file, undo the last run
     report.py              CSV report and on-screen tables
+    search.py              search file names and contents (text, Word, Excel, PowerPoint, PDF)
 config/rules.json          editable category rules
-tools/make_demo_folder.py  creates a folder of dummy files for testing
+requirements.txt           optional package (pypdf) for searching inside PDFs
+tools/make_demo_folder.py  creates a folder of dummy files (with made-up contents) for testing
 tests/test_organiser.py    unit tests (unittest), run in temporary folders
 reports/                   CSV reports created by the program (not in Git)
 docs/                      final report
@@ -92,7 +114,8 @@ docs/                      final report
 
 ## Who did what
 
-Individual project: all parts were designed, written and tested by Mohamed Nabil Atiah.
+Individual project: Mohamed Nabil Atiah is responsible for all parts of the project
+(with AI assistance, see the last section).
 
 ## Presentation video
 
@@ -100,7 +123,8 @@ Individual project: all parts were designed, written and tested by Mohamed Nabil
 
 ## External code, libraries and AI tools
 
-- Libraries: only the Python standard library (`pathlib`, `shutil`, `json`, `csv`, `datetime`, `unittest`, `tempfile`).
+- Libraries: the Python standard library (`pathlib`, `shutil`, `json`, `csv`, `datetime`, `zipfile`,
+  `xml.etree`, `re`, `unittest`, `tempfile`), and optionally `pypdf` for reading PDF text.
 - AI tools: I used **Claude (Anthropic)** as an assistant during the project. It helped me plan the
   module structure, write and debug the code and the unit tests, and prepare the first drafts of this
   README and the final report. I reviewed, ran and tested everything myself. Commits made with its

@@ -24,6 +24,7 @@ The program is a command-line application with a simple numbered menu. It only u
 - Undo: the last run can be reversed; files go back to their old place and empty folders are removed.
 - CSV report: every run writes a report with the source, destination and status of each file.
 - Editable rules: categories are stored in config/rules.json, so the user can add a category (for example "Books": [".epub"]) without changing the code.
+- Search: the user types a word (for example "python") and the program lists every file in the folder and its sub-folders that has the word in its name or inside it, with the place where it was found (line, paragraph, sheet or slide). It reads text and code files, Word, Excel and PowerPoint files, and PDF files if the optional pypdf package is installed.
 
 3. Design
 
@@ -38,9 +39,10 @@ organiser/scanner.py | 57 | Listing the files of a folder and making the summary
 organiser/mover.py | 78 | Planning where each file goes (by type or date) and executing the moves.
 organiser/history.py | 104 | Saving each run to a JSON history file and undoing the last run.
 organiser/report.py | 52 | Writing the CSV report and printing tables on screen.
-main.py | 167 | The interactive menu: reads the user's choice and calls the modules.
-tools/make_demo_folder.py | 48 | Creates a folder with 18 made-up files for safe testing.
-tests/test_organiser.py | 185 | 23 automatic unit tests.
+organiser/search.py | 214 | Searching file names and contents (text, Word, Excel, PowerPoint, PDF).
+main.py | 227 | The interactive menu: reads the user's choice and calls the modules.
+tools/make_demo_folder.py | 161 | Creates a folder with 18 made-up files (with made-up contents) for safe testing.
+tests/test_organiser.py | 257 | 33 automatic unit tests.
 
 3.2 Data the program keeps
 
@@ -88,11 +90,15 @@ For undo, the history only stores moves that really succeeded. undo_last_run() t
 - The date mode uses the file's modification time (st_mtime) with datetime and strftime("%Y-%m").
 - I used pathlib.Path instead of joining strings, because it handles the differences between Windows and macOS/Linux paths.
 
+4.5 Searching inside Office files
+
+Word, Excel and PowerPoint files (.docx, .xlsx, .pptx) look like single files, but they are really ZIP archives full of XML files. Because of this I could read them with only the standard library: zipfile opens the archive and xml.etree.ElementTree reads the text. In Word the text is in word/document.xml (one <w:p> element per paragraph), in PowerPoint each slide is ppt/slides/slideN.xml, and in Excel each sheet is xl/worksheets/sheetN.xml, where most text cells only store a number that points into a shared list of strings (xl/sharedStrings.xml). The search is case-insensitive, works with Arabic text too, and shows a short piece of text around each match. If a file is damaged (for example a .docx that is not really a ZIP file), the error is caught, the file is still searched by name, and the program tells the user how many files it could not read.
+
 5. Testing
 
 5.1 Automatic tests
 
-I wrote 23 unit tests with the unittest module. Every test creates a temporary folder with tempfile.mkdtemp() and deletes it afterwards, so the tests never touch real files. Table 2 lists what is tested.
+I wrote 33 unit tests with the unittest module. Every test creates a temporary folder with tempfile.mkdtemp() and deletes it afterwards, so the tests never touch real files. Table 2 lists what is tested.
 
 Table 2. Unit tests (command: python -m unittest discover -s tests -v).
 Area | Tests | What is checked
@@ -101,14 +107,15 @@ Scanner | 4 | Sub-folders and hidden files are skipped, missing folder raises an
 Mover | 6 | Organise by type, dry run moves nothing, name conflict gives "a (1).jpg" and keeps the old file, organise by date, unknown mode raises an error, one failing file does not stop the others.
 History | 4 | Undo restores files and removes empty folders, undo only reverses the last run, undo with no history, damaged history file is ignored.
 Report | 2 | CSV header and rows, counting results by status.
+Search | 10 | Name match (case-insensitive), match in a text file with line number, match inside Word/Excel/PowerPoint with paragraph/sheet/slide, Arabic text, files without extension, sub-folders searched but hidden files skipped, damaged file reported, empty query, snippet, searching the demo folder.
 
-All 23 tests pass on Python 3.12 on Windows 11:
+All 33 tests pass on Python 3.12 on Windows 11:
 
 test_undo_restores_files_and_removes_empty_folders ... ok
 test_name_conflict_gets_new_name ... ok
 test_error_on_one_file_does_not_stop_others ... ok
 ...
-Ran 23 tests in 1.166s
+Ran 33 tests in 2.134s
 OK
 Figure 2. End of the test output.
 
@@ -143,12 +150,27 @@ Report saved to: ...\reports\run_20261209_075254.csv
 You can undo this with option 6.
 Figure 4. Part of the output of "Organise by file type" (menu option 4).
 
+Finally I tested the search (menu option 8) on the demo folder. Searching for "python" found 7 files, including matches inside the Excel, Word and PowerPoint files:
+
+7 file(s) match "python":
+  budget.xlsx
+      sheet 1: Item | Cost | Rent | 5000 | Python course | 300 | Internet | 250
+  cv_draft.docx
+      paragraph 2: Skills: Python, Excel, teamwork
+  slides_week7.pptx
+      slide 2: Reading CSV files in Python
+  todo.txt
+      line 1: Finish the Python project
+  ...
+Figure 5. Searching the demo folder for "python" (menu option 8).
+
 6. Limitations and future work
 
 - Only the top level of the folder is organised; files inside sub-folders are not touched.
 - Only the last run can be undone, one step at a time. A full history browser would be nicer.
 - Organising by date uses the modification date. For photos, the date the photo was taken (from EXIF data) would be more correct, but reading it needs an extra library.
 - If the user moves or renames files by hand between organising and undo, those files cannot be restored automatically (the program reports them instead).
+- The search finds exact words only, not similar words or meanings. Images are found only by their file name: finding a photo by what it shows (for example "a big house from above") would need an image-recognition model such as CLIP, which I left for future work.
 - There is no graphical interface; the program is used from the terminal.
 - Ideas for later: finding duplicate files with hashlib, organising sub-folders recursively, and a simple Tkinter window.
 
@@ -158,10 +180,10 @@ This is an individual project, so all parts (rules, scanner, mover, history, rep
 
 8. External code, libraries and AI tools
 
-- Libraries: only the Python standard library: pathlib, shutil, json, csv, datetime, os, unittest and tempfile. No external packages and no code copied from other projects.
+- Libraries: the Python standard library (pathlib, shutil, json, csv, datetime, os, zipfile, xml.etree, re, unittest and tempfile), and optionally pypdf to read text from PDF files. No code copied from other projects.
 - Data: no external data. The demo files are made up by the demo script; the program does not store any personal data.
 - AI tools: I used Claude (Anthropic) as an assistant during the project. It helped me plan the module structure, write and debug the code and the unit tests, and prepare the first draft of the README and this report. I reviewed, ran and tested everything myself, and I can explain every part of the code.
 
 9. Conclusion
 
-The final program does what I wanted at the start: it turns a messy folder into an organised one in a few seconds, by type or by date, and it is safe to use because of the preview, the conflict handling and the undo. The project helped me practise many topics from the course in one program: dictionaries and lists, functions, files (text, CSV and JSON), error handling with try/except, splitting code into modules, and testing. The source code, README and presentation video link are in the GitHub repository.
+The final program does what I wanted at the start: it turns a messy folder into an organised one in a few seconds, by type or by date, it can find a file by a word inside it, and it is safe to use because of the preview, the conflict handling and the undo. The project helped me practise many topics from the course in one program: dictionaries and lists, functions, files (text, CSV and JSON), error handling with try/except, splitting code into modules, and testing. The source code, README and presentation video link are in the GitHub repository.
