@@ -6,7 +6,7 @@ Run:  python main.py
 from datetime import datetime
 from pathlib import Path
 
-from organiser import history, mover, report, rules, scanner
+from organiser import history, mover, report, rules, scanner, search
 
 PROJECT_DIR = Path(__file__).resolve().parent
 RULES_FILE = PROJECT_DIR / "config" / "rules.json"
@@ -22,6 +22,7 @@ Folder: {folder}
 5. Organise by date (year/month)
 6. Undo last organise
 7. Show category rules
+8. Search files (by name and content)
 0. Exit
 ===================================="""
 
@@ -139,6 +140,34 @@ def undo(folder):
         print(f"  ! {message}")
 
 
+def search_files(folder):
+    query = input("Search for (word or phrase): ").strip()
+    if not query:
+        print("Nothing to search for.")
+        return
+    try:
+        results, skipped = search.search_folder(folder, query)
+    except (OSError, ValueError) as error:
+        print(f"Error: {error}")
+        return
+
+    if not results:
+        print(f'No files match "{query}".')
+    else:
+        print(f'\n{len(results)} file(s) match "{query}":')
+        for result in results:
+            print(f"  {result['path'].relative_to(folder)}")
+            if result["name_match"]:
+                print("      (file name)")
+            for place, snippet in result["hits"]:
+                print(f"      {place}: {snippet}")
+    if skipped:
+        print(f"({skipped} file(s) could not be read and were searched by name only.)")
+    if search.PdfReader is None and any(p.suffix.lower() == ".pdf" for p in search.list_all_files(folder)):
+        print("(PDF files were searched by name only: install the optional 'pypdf' package "
+              "to search inside them.)")
+
+
 def show_rules(lookup_rules):
     print(f"Rules file: {RULES_FILE}")
     for category, extensions in lookup_rules.items():
@@ -168,7 +197,7 @@ def main():
         if choice == "7":
             show_rules(current_rules)
             continue
-        if choice not in ("2", "3", "4", "5", "6"):
+        if choice not in ("2", "3", "4", "5", "6", "8"):
             print("Invalid option, please enter a number from the menu.")
             continue
         if folder is None:
@@ -187,6 +216,8 @@ def main():
             organise(folder, lookup, mover.MODE_DATE)
         elif choice == "6":
             undo(folder)
+        elif choice == "8":
+            search_files(folder)
 
 
 if __name__ == "__main__":

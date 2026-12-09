@@ -1,0 +1,3 @@
+# The program runs with the Python standard library only.
+# Optional: install this to also search inside PDF files (menu option 8).
+pypdf>=4.0
