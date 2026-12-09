@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+reports/
+demo_folder/
+.file_organiser_history.json
+SE307_project_requirements.md
