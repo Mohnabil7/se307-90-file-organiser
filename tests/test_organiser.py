@@ -251,6 +251,8 @@ class TestSearch(TempFolderTest):
         for name in ["budget.xlsx", "cv_draft.docx", "slides_week7.pptx", "todo.txt", "script.py"]:
             self.assertIn(name, found)
         self.assertEqual(skipped, 0)
+        # The demo PDF is only searched inside when the optional pypdf package is installed.
+        self.assertEqual("lecture_notes.pdf" in found, search.PdfReader is not None)
 
 
 if __name__ == "__main__":

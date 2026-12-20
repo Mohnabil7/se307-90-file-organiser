@@ -102,6 +102,33 @@ def write_pptx(path, slides):
     _write_zip(path, files)
 
 
+def write_pdf(path, lines):
+    """Write a minimal one-page PDF that shows the given lines of (ASCII) text."""
+    def pdf_text(s):
+        return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+    text_ops = " ".join(f"({pdf_text(line)}) Tj 0 -20 Td" for line in lines)
+    stream = f"BT /F1 14 Tf 72 720 Td {text_ops} ET".encode("latin-1")
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+        b"/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+        b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    data = b"%PDF-1.4\n"
+    offsets = []
+    for number, body in enumerate(objects, start=1):
+        offsets.append(len(data))
+        data += b"%d 0 obj\n" % number + body + b"\nendobj\n"
+    xref_start = len(data)
+    data += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
+    data += b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
+    data += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objects) + 1, xref_start)
+    Path(path).write_bytes(data)
+
+
 def _write_zip(path, files):
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
         for name, content in files.items():
@@ -125,8 +152,10 @@ OFFICE_CONTENTS = {
                              ["Internet", "250"]]),
     "slides_week7.pptx": ("pptx", ["Week 7: Files and Errors", "Reading CSV files in Python",
                                    "try / except examples"]),
+    "lecture_notes.pdf": ("pdf", ["Lecture notes - Week 9", "Python modules and packages",
+                                  "Virtual environments with venv"]),
 }
-OTHER_FILES = ["holiday_photo.jpg", "screenshot.png", "logo.svg", "lecture_notes.pdf",
+OTHER_FILES = ["holiday_photo.jpg", "screenshot.png", "logo.svg",
                "song.mp3", "voice_note.m4a", "clip.mp4", "backup.zip",
                "Photo.JPG"]  # upper-case extension -> must still go to Images
 
@@ -140,7 +169,7 @@ def make_demo_folder(folder):
 
     for name, text in TEXT_CONTENTS.items():
         (folder / name).write_text(text, encoding="utf-8")
-    writers = {"docx": write_docx, "xlsx": write_xlsx, "pptx": write_pptx}
+    writers = {"docx": write_docx, "xlsx": write_xlsx, "pptx": write_pptx, "pdf": write_pdf}
     for name, (kind, content) in OFFICE_CONTENTS.items():
         writers[kind](folder / name, content)
     for name in OTHER_FILES:

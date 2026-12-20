@@ -25,7 +25,10 @@ MAX_HITS_PER_FILE = 3
 SNIPPET_WIDTH = 40  # characters shown before and after the match
 
 try:
+    import logging
+
     from pypdf import PdfReader  # optional
+    logging.getLogger("pypdf").setLevel(logging.ERROR)  # no warnings for damaged PDFs
 except ImportError:
     PdfReader = None
 
