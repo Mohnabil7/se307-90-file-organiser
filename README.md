@@ -9,7 +9,8 @@ Instructor: Dr. Selma Güzel
 |---|---|---|
 | Mohamed Nabil Atiah | 250205905 | [Mohnabil7](https://github.com/Mohnabil7) |
 
-**Presentation video:** `TODO: paste the Google Drive link here (shared with the instructor or "Anyone with the link")`
+**Presentation video:** Google Drive: `TODO: paste the Google Drive link here` ·
+copy in this repository: [`video/presentation.mp4`](video/presentation.mp4)
 
 **Colab notebook:** [`SE307_90_File_Organiser.ipynb`](SE307_90_File_Organiser.ipynb), which runs the whole project step by step on made-up demo files.
 
@@ -120,6 +121,8 @@ tools/make_demo_folder.py     creates 18 made-up demo files (some with made-up t
 tests/test_organiser.py       33 unit tests (unittest), run in temporary folders
 SE307_90_File_Organiser.ipynb Colab notebook that demonstrates every feature
 requirements.txt              optional package (pypdf) for searching inside PDFs
+video/presentation.mp4        presentation video
+docs/                         video plan and script
 reports/                      CSV reports created by the program (not in Git)
 ```
 
