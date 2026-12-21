@@ -9,7 +9,7 @@ Instructor: Dr. Selma Güzel
 |---|---|---|
 | Mohamed Nabil Atiah | 250205905 | [Mohnabil7](https://github.com/Mohnabil7) |
 
-**Presentation video:** Google Drive: `TODO: paste the Google Drive link here` ·
+**Presentation video:** [Google Drive](https://drive.google.com/file/d/18DoD3orFj78qNvXDnElJ6HIY22770_YG/view?usp=drive_link) ·
 copy in this repository: [`video/presentation.mp4`](video/presentation.mp4)
 
 **Colab notebook:** [`SE307_90_File_Organiser.ipynb`](SE307_90_File_Organiser.ipynb), which runs the whole project step by step on made-up demo files.
